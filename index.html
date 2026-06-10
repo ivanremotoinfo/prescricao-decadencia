@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prescrição e Decadência | SuporteADV</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #0d0d0d; color: #e0e0e0; padding: 24px 16px; }
+  .container { max-width: 750px; margin: 0 auto; }
+
+  .header { text-align: center; margin-bottom: 28px; padding-bottom: 20px; border-bottom: 1px solid #222; }
+  h1 { font-size: 1.5rem; color: #008080; margin-bottom: 6px; }
+  .subtitle { font-size: 0.88rem; color: #888; line-height: 1.5; }
+  .brand { font-size: 0.78rem; margin-top: 8px; color: #555; }
+  .brand span.s { color: #8B00FF; font-weight: 700; }
+  .brand span.a { color: #008080; font-weight: 700; }
+
+  .card { background: #111; border-radius: 10px; border: 1px solid #222; border-left: 3px solid #8B00FF; padding: 20px 22px; margin-bottom: 14px; transition: border-left-color 0.2s; }
+  .card:hover { border-left-color: #008080; }
+  .card-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: #008080; font-weight: 700; margin-bottom: 16px; }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+  @media (max-width: 520px) { .form-grid { grid-template-columns: 1fr; } }
+  .field.full { grid-column: 1 / -1; }
+
+  .field label { display: block; font-size: 0.78rem; color: #888; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .field input, .field select {
+    width: 100%; padding: 9px 11px; border: 1.5px solid #333; border-radius: 6px;
+    font-size: 0.95rem; color: #fff; background: #1a1a1a; transition: border-color 0.2s;
+  }
+  .field input:focus, .field select:focus { outline: none; border-color: #008080; box-shadow: 0 0 0 2px rgba(0,128,128,0.2); }
+  .field select option { background: #1a1a1a; }
+
+  /* Busca */
+  .busca-wrap { position: relative; margin-bottom: 14px; }
+  .busca-wrap input { width: 100%; padding: 10px 40px 10px 14px; border: 1.5px solid #333; border-radius: 8px; font-size: 0.95rem; color: #fff; background: #1a1a1a; }
+  .busca-wrap input:focus { outline: none; border-color: #008080; }
+  .busca-wrap .icon { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: #555; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .tab { padding: 7px 16px; border-radius: 20px; border: 1.5px solid #333; font-size: 0.78rem; font-weight: 700; cursor: pointer; color: #888; background: #1a1a1a; transition: all 0.18s; text-transform: uppercase; }
+  .tab:hover { border-color: #008080; color: #008080; }
+  .tab.ativo { background: #008080; border-color: #008080; color: #fff; }
+
+  /* Cards de prazos */
+  .prazos-grid { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+  .prazo-item {
+    background: #1a1a1a; border: 1.5px solid #333; border-radius: 8px;
+    padding: 12px 14px; cursor: pointer; transition: all 0.18s; display: flex; align-items: center; gap: 12px;
+  }
+  .prazo-item:hover { border-color: #008080; background: #0d1a1a; }
+  .prazo-item.selecionado { border-color: #008080; background: #0a1a1a; }
+  .prazo-anos { min-width: 50px; text-align: center; }
+  .prazo-anos .num { font-size: 1.3rem; font-weight: 700; color: #008080; font-family: 'Courier New', monospace; line-height: 1; }
+  .prazo-anos .label { font-size: 0.62rem; color: #555; text-transform: uppercase; }
+  .prazo-info { flex: 1; }
+  .prazo-nome { font-size: 0.88rem; font-weight: 700; color: #ccc; margin-bottom: 2px; }
+  .prazo-base { font-size: 0.72rem; color: #555; }
+  .prazo-tipo-badge { font-size: 0.65rem; font-weight: 700; padding: 2px 8px; border-radius: 10px; text-transform: uppercase; flex-shrink: 0; }
+  .prazo-tipo-badge.prescricao { background: #1a1a3a; color: #8B00FF; }
+  .prazo-tipo-badge.decadencia { background: #1a3a1a; color: #00ff00; }
+
+  button.calcular { background: #008080; color: #fff; border: none; padding: 10px 26px; border-radius: 6px; font-size: 0.82rem; font-weight: 700; letter-spacing: 0.07em; cursor: pointer; transition: background 0.18s; text-transform: uppercase; }
+  button.calcular:hover { background: #006666; box-shadow: 0 0 10px rgba(0,128,128,0.4); }
+
+  /* Resultado */
+  .resultado { border-radius: 10px; border: 1px solid; padding: 20px 22px; margin-top: 14px; display: none; }
+  .resultado.visible { display: block; }
+  .resultado.ok { background: #0a1a0a; border-color: #1a4a1a; }
+  .resultado.urgente { background: #1a1a0a; border-color: #4a3a0a; }
+  .resultado.vencido { background: #1a0a0a; border-color: #4a1a1a; }
+  .resultado-titulo { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: #008080; font-weight: 700; margin-bottom: 16px; }
+
+  .status-grande { text-align: center; margin-bottom: 20px; }
+  .status-icone { font-size: 2.5rem; margin-bottom: 8px; }
+  .status-texto { font-size: 1.2rem; font-weight: 700; margin-bottom: 4px; }
+  .status-texto.ok { color: #00ff00; }
+  .status-texto.urgente { color: #ffaa00; }
+  .status-texto.vencido { color: #ff4444; }
+  .status-sub { font-size: 0.82rem; color: #666; }
+
+  .res-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+  @media (max-width: 520px) { .res-grid { grid-template-columns: 1fr 1fr; } }
+  .res-item label { display: block; font-size: 0.72rem; color: #555; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+  .res-item .valor { font-size: 1rem; font-weight: 700; color: #00ff00; font-family: 'Courier New', monospace; }
+  .res-item .valor.sec { color: #888; font-size: 0.95rem; }
+  .res-item .valor.alerta { color: #ffaa00; }
+  .res-item .valor.perigo { color: #ff4444; }
+
+  .divider { border: none; border-top: 1px solid #1a3a1a; margin: 14px 0; }
+
+  /* Barra de progresso */
+  .progresso-wrap { margin: 16px 0; }
+  .progresso-wrap label { display: block; font-size: 0.72rem; color: #555; text-transform: uppercase; margin-bottom: 6px; }
+  .progresso-bg { background: #1a1a1a; border-radius: 6px; height: 16px; overflow: hidden; }
+  .progresso-fill { height: 100%; border-radius: 6px; transition: width 0.5s; display: flex; align-items: center; justify-content: flex-end; padding-right: 8px; font-size: 0.65rem; font-weight: 700; color: #fff; }
+
+  .info-prazo { background: #111; border-radius: 8px; border: 1px solid #1a1a1a; padding: 14px; margin-top: 14px; }
+  .info-prazo .ip-titulo { font-size: 0.75rem; color: #555; text-transform: uppercase; font-weight: 700; margin-bottom: 8px; }
+  .info-prazo p { font-size: 0.82rem; color: #666; line-height: 1.6; }
+
+  .vazio { text-align: center; color: #444; padding: 20px; font-size: 0.88rem; }
+  .erro { background: #1a0a0a; border: 1px solid #4a1a1a; border-radius: 8px; padding: 14px 16px; color: #ff6666; font-size: 0.88rem; margin-top: 14px; display: none; }
+  .erro.visible { display: block; }
+  .aviso { font-size: 0.72rem; color: #444; margin-top: 12px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <h1>Prescrição e Decadência</h1>
+    <p class="subtitle">Calcule prazos de prescrição e decadência por tipo de ação. Base: Código Civil, CLT, CDC e legislação especial.</p>
+    <p class="brand"><span class="s">suporte</span><span class="a">ADV</span>.br — Ferramentas para Advogados</p>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Selecione o Tipo de Prazo</div>
+
+    <div class="busca-wrap">
+      <input type="text" id="busca" placeholder="Buscar por tipo de ação, lei ou prazo..." oninput="filtrarPrazos()">
+      <span class="icon">🔍</span>
+    </div>
+
+    <div class="tabs" id="tabs-categoria"></div>
+    <div class="prazos-grid" id="prazos-grid"></div>
+  </div>
+
+  <div class="card" id="card-calculo" style="display:none">
+    <div class="card-label" id="label-prazo-sel">Calcular Prazo</div>
+    <div class="form-grid">
+      <div class="field">
+        <label>Data do fato / início do prazo</label>
+        <input type="date" id="dataInicio">
+      </div>
+      <div class="field">
+        <label>Data de referência (hoje ou outra)</label>
+        <input type="date" id="dataRef">
+      </div>
+      <div class="field full">
+        <label>Observação / Processo (opcional)</label>
+        <input type="text" id="obs" placeholder="Ex: Demissão em 10/01/2024 — João Silva">
+      </div>
+    </div>
+    <button class="calcular" onclick="calcular()">CALCULAR</button>
+  </div>
+
+  <div class="erro" id="erro"></div>
+  <div class="resultado" id="resultado">
+    <div class="resultado-titulo" id="res-titulo">Resultado</div>
+    <div class="status-grande">
+      <div class="status-icone" id="res-icone">—</div>
+      <div class="status-texto" id="res-status-txt">—</div>
+      <div class="status-sub" id="res-status-sub">—</div>
+    </div>
+
+    <div class="progresso-wrap">
+      <label>Tempo decorrido do prazo</label>
+      <div class="progresso-bg"><div class="progresso-fill" id="progresso-fill">—</div></div>
+    </div>
+
+    <div class="res-grid">
+      <div class="res-item"><label>Data de início</label><div class="valor sec" id="res-inicio">—</div></div>
+      <div class="res-item"><label>Data de vencimento</label><div class="valor" id="res-vencimento">—</div></div>
+      <div class="res-item"><label>Prazo total</label><div class="valor sec" id="res-prazo-total">—</div></div>
+      <div class="res-item"><label>Tempo decorrido</label><div class="valor sec" id="res-decorrido">—</div></div>
+      <div class="res-item"><label>Tempo restante</label><div class="valor" id="res-restante">—</div></div>
+      <div class="res-item"><label>Tipo</label><div class="valor sec" id="res-tipo">—</div></div>
+    </div>
+
+    <div class="info-prazo" id="info-prazo">
+      <div class="ip-titulo">Base Legal</div>
+      <p id="info-prazo-txt">—</p>
+    </div>
+
+    <p class="aviso">⚠️ Este cálculo é meramente orientativo. Prazos podem ser suspensos ou interrompidos por diversos fatores (ex: menoridade, ausência, reconhecimento da dívida, propositura de ação). Consulte sempre a legislação aplicável e a jurisprudência do tribunal competente.</p>
+  </div>
+
+  <!-- Tabela de referência -->
+  <div class="card" style="margin-top:14px">
+    <div class="card-label">Tabela de Referência Rápida</div>
+    <div class="tabs">
+      <div class="tab ativo" id="ref-tab-todos" onclick="setRefTab('todos')">Todos</div>
+      <div class="tab" id="ref-tab-prescricao" onclick="setRefTab('prescricao')">Prescrição</div>
+      <div class="tab" id="ref-tab-decadencia" onclick="setRefTab('decadencia')">Decadência</div>
+    </div>
+    <div id="tabela-ref"></div>
+  </div>
+
+</div>
+
+<script>
+const prazos = [
+  // Cível — CC/2002
+  { id:1, nome:'Dívidas em geral / Obrigações', anos:10, tipo:'prescricao', cat:'Cível', base:'CC, art. 205 — prazo geral', obs:'Aplica-se quando não houver prazo especial.' },
+  { id:2, nome:'Cobranças de aluguéis / locações', anos:3, tipo:'prescricao', cat:'Cível', base:'CC, art. 206, §3º, I', obs:'Ação de cobrança de aluguéis e encargos.' },
+  { id:3, nome:'Reparação civil (responsabilidade)', anos:3, tipo:'prescricao', cat:'Cível', base:'CC, art. 206, §3º, V', obs:'Pretensão de reparação civil por ato ilícito.' },
+  { id:4, nome:'Honorários profissionais', anos:5, tipo:'prescricao', cat:'Cível', base:'CC, art. 206, §5º, II', obs:'Honorários de advogados, médicos, engenheiros etc.' },
+  { id:5, nome:'Ação de cobrança de seguros', anos:1, tipo:'prescricao', cat:'Cível', base:'CC, art. 206, §1º, II', obs:'Pretensão do segurado contra seguradora.' },
+  { id:6, nome:'Cobrança de cheque', anos:6, tipo:'prescricao', cat:'Cível', base:'Lei 7.357/85, art. 61', obs:'Ação de execução ou cobrança de cheque.' },
+  { id:7, nome:'Cobrança de nota promissória', anos:3, tipo:'prescricao', cat:'Cível', base:'Dec. 57.663/66 (Lei Uniforme)', obs:'Prescrição contra o emitente e avalistas.' },
+  { id:8, nome:'Cobrança de duplicata', anos:3, tipo:'prescricao', cat:'Cível', base:'Lei 5.474/68, art. 18', obs:'Ação de execução de duplicata.' },
+  { id:9, nome:'Anulação de negócio jurídico (erro/dolo)', anos:4, tipo:'decadencia', cat:'Cível', base:'CC, art. 178', obs:'Decadência para anular negócio por vício de consentimento.' },
+  { id:10, nome:'Anulação por coação', anos:4, tipo:'decadencia', cat:'Cível', base:'CC, art. 178', obs:'Prazo decadencial contado da cessação da coação.' },
+  { id:11, nome:'Rescisão contratual', anos:10, tipo:'prescricao', cat:'Cível', base:'CC, art. 205', obs:'Prazo geral quando não houver regra especial.' },
+  // Trabalhista
+  { id:12, nome:'Créditos trabalhistas (CTPS assinada)', anos:5, tipo:'prescricao', cat:'Trabalhista', base:'CF, art. 7º, XXIX — limitado a 2 anos após demissão', obs:'Prescreve em 5 anos, mas só pode cobrar os 2 últimos anos após a demissão.' },
+  { id:13, nome:'Créditos trabalhistas (doméstico)', anos:5, tipo:'prescricao', cat:'Trabalhista', base:'LC 150/2015, art. 43', obs:'Prazo de 5 anos, limitado a 2 anos após extinção do contrato.' },
+  { id:14, nome:'FGTS', anos:30, tipo:'prescricao', cat:'Trabalhista', base:'Lei 8.036/90, art. 23, §5º', obs:'Prescrição trintenária para recolhimentos não efetuados.' },
+  { id:15, nome:'Acidente de trabalho / doença ocupacional', anos:5, tipo:'prescricao', cat:'Trabalhista', base:'CF, art. 7º, XXIX', obs:'Contado da data da ciência da lesão ou doença.' },
+  // Consumidor
+  { id:16, nome:'Reparação por danos (CDC) — fato do produto', anos:5, tipo:'prescricao', cat:'Consumidor', base:'CDC, art. 27', obs:'Contado da data do conhecimento do dano e de sua autoria.' },
+  { id:17, nome:'Vícios aparentes / reclamação produto durável', anos:0.25, tipo:'decadencia', cat:'Consumidor', base:'CDC, art. 26, II (90 dias)', obs:'90 dias para reclamar vício aparente em produto durável.' },
+  { id:18, nome:'Vícios aparentes / reclamação produto não durável', anos:0.083, tipo:'decadencia', cat:'Consumidor', base:'CDC, art. 26, I (30 dias)', obs:'30 dias para reclamar vício aparente em produto não durável.' },
+  // Tributário
+  { id:19, nome:'Cobrança de tributos (lançamento)', anos:5, tipo:'prescricao', cat:'Tributário', base:'CTN, art. 174', obs:'Contado da constituição definitiva do crédito tributário.' },
+  { id:20, nome:'Decadência fiscal (lançamento)', anos:5, tipo:'decadencia', cat:'Tributário', base:'CTN, art. 173', obs:'Direito de a Fazenda lançar o tributo.' },
+  { id:21, nome:'Repetição de indébito (tributo)', anos:5, tipo:'prescricao', cat:'Tributário', base:'CTN, art. 168', obs:'Ação para restituição de tributo pago indevidamente.' },
+  // Previdenciário
+  { id:22, nome:'Benefícios previdenciários (INSS)', anos:5, tipo:'prescricao', cat:'Previdenciário', base:'Dec. 20.910/32 c/c Lei 8.213/91', obs:'Prescrição quinquenal das parcelas anteriores ao ajuizamento.' },
+  { id:23, nome:'Revisão de benefício previdenciário', anos:10, tipo:'decadencia', cat:'Previdenciário', base:'Lei 8.213/91, art. 103', obs:'Decadência do direito de revisão do ato de concessão de benefício.' },
+  // Família
+  { id:24, nome:'Alimentos (execução de parcelas)', anos:2, tipo:'prescricao', cat:'Família', base:'CC, art. 206, §2º', obs:'Prescrição das parcelas vencidas de alimentos.' },
+  { id:25, nome:'Investigação de paternidade', anos:0, tipo:'imprescritivel', cat:'Família', base:'CF, art. 227, §6º e STF', obs:'Ação de investigação de paternidade é imprescritível.' },
+  // Imobiliário
+  { id:26, nome:'Usucapião extraordinária', anos:15, tipo:'prescricao', cat:'Imobiliário', base:'CC, art. 1.238', obs:'Posse contínua e incontestada por 15 anos sem justo título.' },
+  { id:27, nome:'Usucapião ordinária', anos:10, tipo:'prescricao', cat:'Imobiliário', base:'CC, art. 1.242', obs:'Com justo título e boa-fé por 10 anos.' },
+  { id:28, nome:'Usucapião especial urbana', anos:5, tipo:'prescricao', cat:'Imobiliário', base:'CC, art. 1.240', obs:'250m² para moradia por 5 anos, sem outra propriedade.' },
+];
+
+const categorias = ['Todos', ...new Set(prazos.map(p => p.cat))];
+let catAtiva = 'Todos';
+let prazoSelecionado = null;
+let refTabAtivo = 'todos';
+
+function fmtData(d) { return d.toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit', year:'numeric' }); }
+
+function anosParaLabel(anos) {
+  if (anos === 0) return 'Imprescritível';
+  if (anos < 1) return `${Math.round(anos * 365)} dias`;
+  return `${anos} ano${anos !== 1 ? 's' : ''}`;
+}
+
+function popularTabs() {
+  const wrap = document.getElementById('tabs-categoria');
+  wrap.innerHTML = '';
+  categorias.forEach(cat => {
+    const div = document.createElement('div');
+    div.className = 'tab' + (cat === catAtiva ? ' ativo' : '');
+    div.textContent = cat;
+    div.onclick = () => { catAtiva = cat; popularTabs(); filtrarPrazos(); };
+    wrap.appendChild(div);
+  });
+}
+
+function filtrarPrazos() {
+  const busca = document.getElementById('busca').value.toLowerCase();
+  const grid = document.getElementById('prazos-grid');
+  grid.innerHTML = '';
+
+  const filtrados = prazos.filter(p => {
+    const matchCat = catAtiva === 'Todos' || p.cat === catAtiva;
+    const matchBusca = !busca || p.nome.toLowerCase().includes(busca) || p.base.toLowerCase().includes(busca) || String(p.anos).includes(busca);
+    return matchCat && matchBusca;
+  });
+
+  if (filtrados.length === 0) {
+    grid.innerHTML = '<div class="vazio">Nenhum prazo encontrado.</div>';
+    return;
+  }
+
+  filtrados.forEach(p => {
+    const div = document.createElement('div');
+    div.className = 'prazo-item' + (prazoSelecionado?.id === p.id ? ' selecionado' : '');
+    div.onclick = () => selecionarPrazo(p);
+    div.innerHTML = `
+      <div class="prazo-anos">
+        <div class="num">${p.anos === 0 ? '∞' : p.anos < 1 ? Math.round(p.anos*365)+'d' : p.anos}</div>
+        <div class="label">${p.anos < 1 ? 'dias' : p.anos === 0 ? '' : 'anos'}</div>
+      </div>
+      <div class="prazo-info">
+        <div class="prazo-nome">${p.nome}</div>
+        <div class="prazo-base">${p.base}</div>
+      </div>
+      <span class="prazo-tipo-badge ${p.tipo === 'imprescritivel' ? 'prescricao' : p.tipo}">${p.tipo === 'imprescritivel' ? 'Imprescritível' : p.tipo === 'prescricao' ? 'Prescrição' : 'Decadência'}</span>`;
+    grid.appendChild(div);
+  });
+}
+
+function selecionarPrazo(p) {
+  prazoSelecionado = p;
+  document.querySelectorAll('.prazo-item').forEach(el => el.classList.remove('selecionado'));
+  event.currentTarget.classList.add('selecionado');
+  document.getElementById('card-calculo').style.display = '';
+  document.getElementById('label-prazo-sel').textContent = `Calcular: ${p.nome}`;
+  document.getElementById('resultado').classList.remove('visible');
+}
+
+function showErro(msg) {
+  document.getElementById('erro').textContent = msg;
+  document.getElementById('erro').classList.add('visible');
+  document.getElementById('resultado').classList.remove('visible');
+}
+function hideErro() { document.getElementById('erro').classList.remove('visible'); }
+
+function calcular() {
+  hideErro();
+  if (!prazoSelecionado) return showErro('Selecione um tipo de prazo.');
+  const dataIniStr = document.getElementById('dataInicio').value;
+  const dataRefStr = document.getElementById('dataRef').value;
+  if (!dataIniStr || !dataRefStr) return showErro('Informe as datas.');
+
+  const dataIni = new Date(dataIniStr+'T12:00:00');
+  const dataRef = new Date(dataRefStr+'T12:00:00');
+  const p = prazoSelecionado;
+
+  if (p.tipo === 'imprescritivel') {
+    document.getElementById('resultado').className = 'resultado ok visible';
+    document.getElementById('res-titulo').textContent = p.nome;
+    document.getElementById('res-icone').textContent = '♾️';
+    document.getElementById('res-status-txt').textContent = 'Imprescritível';
+    document.getElementById('res-status-txt').className = 'status-texto ok';
+    document.getElementById('res-status-sub').textContent = 'Este direito não prescreve. Pode ser exercido a qualquer tempo.';
+    document.getElementById('progresso-fill').style.width = '0%';
+    document.getElementById('progresso-fill').textContent = '';
+    document.getElementById('res-inicio').textContent = fmtData(dataIni);
+    document.getElementById('res-vencimento').textContent = '—';
+    document.getElementById('res-prazo-total').textContent = 'Sem prazo';
+    document.getElementById('res-decorrido').textContent = '—';
+    document.getElementById('res-restante').textContent = 'Sem limite';
+    document.getElementById('res-tipo').textContent = 'Imprescritível';
+    document.getElementById('info-prazo-txt').textContent = p.obs + ' — ' + p.base;
+    return;
+  }
+
+  // Calcula data de vencimento
+  const diasTotais = p.anos < 1 ? Math.round(p.anos * 365) : p.anos * 365;
+  const dataVenc = new Date(dataIni);
+  if (p.anos >= 1) dataVenc.setFullYear(dataVenc.getFullYear() + Math.floor(p.anos));
+  else dataVenc.setDate(dataVenc.getDate() + diasTotais);
+
+  const diasDecorridos = Math.ceil((dataRef - dataIni) / 86400000);
+  const diasRestantes = Math.ceil((dataVenc - dataRef) / 86400000);
+  const pctDecorrido = Math.min(100, Math.max(0, (diasDecorridos / diasTotais * 100)));
+
+  let status, icone, corBarra;
+  if (diasRestantes < 0) {
+    status = 'vencido'; icone = '❌'; corBarra = '#ff4444';
+  } else if (diasRestantes <= 90) {
+    status = 'urgente'; icone = '⚠️'; corBarra = '#ffaa00';
+  } else {
+    status = 'ok'; icone = '✅'; corBarra = '#00ff00';
+  }
+
+  const statusTxts = {
+    ok: `Dentro do prazo — ${diasRestantes} dias restantes`,
+    urgente: `Atenção! Apenas ${diasRestantes} dias restantes`,
+    vencido: `Prazo vencido há ${Math.abs(diasRestantes)} dias`,
+  };
+
+  document.getElementById('resultado').className = `resultado ${status} visible`;
+  document.getElementById('res-titulo').textContent = p.nome;
+  document.getElementById('res-icone').textContent = icone;
+  document.getElementById('res-status-txt').textContent = statusTxts[status];
+  document.getElementById('res-status-txt').className = `status-texto ${status}`;
+  document.getElementById('res-status-sub').textContent = p.cat + ' — ' + (p.tipo === 'prescricao' ? 'Prescrição' : 'Decadência');
+
+  const fill = document.getElementById('progresso-fill');
+  fill.style.width = pctDecorrido.toFixed(1) + '%';
+  fill.style.background = corBarra;
+  fill.textContent = pctDecorrido.toFixed(0) + '%';
+
+  document.getElementById('res-inicio').textContent = fmtData(dataIni);
+  document.getElementById('res-vencimento').textContent = fmtData(dataVenc);
+  document.getElementById('res-prazo-total').textContent = anosParaLabel(p.anos);
+  document.getElementById('res-decorrido').textContent = `${diasDecorridos} dias`;
+
+  const restEl = document.getElementById('res-restante');
+  restEl.textContent = diasRestantes < 0 ? `Vencido há ${Math.abs(diasRestantes)}d` : `${diasRestantes} dias`;
+  restEl.className = `valor ${status === 'ok' ? '' : status === 'urgente' ? 'alerta' : 'perigo'}`;
+
+  document.getElementById('res-tipo').textContent = p.tipo === 'prescricao' ? 'Prescrição' : 'Decadência';
+  document.getElementById('info-prazo-txt').textContent = p.obs + ' Base legal: ' + p.base;
+}
+
+// Tabela de referência
+function setRefTab(t) {
+  refTabAtivo = t;
+  ['todos','prescricao','decadencia'].forEach(x => {
+    document.getElementById(`ref-tab-${x}`).className = 'tab' + (x === t ? ' ativo' : '');
+  });
+  renderTabelaRef();
+}
+
+function renderTabelaRef() {
+  const div = document.getElementById('tabela-ref');
+  const filtrados = prazos.filter(p => refTabAtivo === 'todos' || p.tipo === refTabAtivo || (refTabAtivo === 'prescricao' && p.tipo === 'imprescritivel'));
+  div.innerHTML = `<table style="width:100%;border-collapse:collapse;font-size:0.8rem">
+    <thead><tr>
+      <th style="text-align:left;color:#555;padding:6px 8px;border-bottom:1px solid #222;font-size:0.7rem;text-transform:uppercase">Ação</th>
+      <th style="text-align:left;color:#555;padding:6px 8px;border-bottom:1px solid #222;font-size:0.7rem;text-transform:uppercase">Prazo</th>
+      <th style="text-align:left;color:#555;padding:6px 8px;border-bottom:1px solid #222;font-size:0.7rem;text-transform:uppercase">Tipo</th>
+      <th style="text-align:left;color:#555;padding:6px 8px;border-bottom:1px solid #222;font-size:0.7rem;text-transform:uppercase">Base</th>
+    </tr></thead>
+    <tbody>${filtrados.map(p => `<tr style="border-bottom:1px solid #1a1a1a">
+      <td style="padding:6px 8px;color:#ccc">${p.nome}</td>
+      <td style="padding:6px 8px;color:#008080;font-weight:700;font-family:'Courier New',monospace">${anosParaLabel(p.anos)}</td>
+      <td style="padding:6px 8px"><span style="font-size:0.65rem;font-weight:700;padding:2px 7px;border-radius:10px;${p.tipo==='decadencia'?'background:#1a3a1a;color:#00ff00':'background:#1a1a3a;color:#8B00FF'}">${p.tipo==='imprescritivel'?'Imprescritível':p.tipo==='prescricao'?'Prescrição':'Decadência'}</span></td>
+      <td style="padding:6px 8px;color:#444;font-size:0.72rem">${p.base}</td>
+    </tr>`).join('')}</tbody>
+  </table>`;
+}
+
+// Init
+const hoje = new Date();
+document.getElementById('dataRef').value = hoje.toISOString().split('T')[0];
+document.getElementById('dataInicio').value = new Date(hoje.getFullYear()-1, hoje.getMonth(), hoje.getDate()).toISOString().split('T')[0];
+popularTabs();
+filtrarPrazos();
+renderTabelaRef();
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter') { const f = document.activeElement; if (f && f.tagName==='INPUT') calcular(); }
+});
+</script>
+</body>
+</html>
